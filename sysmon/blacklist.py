@@ -1,16 +1,16 @@
 """Blacklist generation and loading."""
 
-from collections import defaultdict
 from datetime import datetime
 from json import dump, load
 from pathlib import Path
-from typing import Iterator, Sequence
+from typing import Iterator
 
-from peewee import ModelSelect
+from peewee import Case, Expression, Function, ModelSelect, fn
 
 from his import Account
 
-from sysmon.config import MAX_RETENTION
+from sysmon.config import MAX_RETENTION, MIN_DOWNLOAD
+from sysmon.enumerations import SuccessFailedUnsupported
 from sysmon.functions import get_authenticated_systems
 from sysmon.orm import CheckResults
 
@@ -51,58 +51,56 @@ def authorized_blacklist(account: Account) -> ModelSelect:
 
 
 def get_blacklist(since: datetime, *, threshold: float = THRESHOLD) -> Iterator[int]:
-    """Determine whether the given system is blacklisted."""
+    """Yield the IDs of systems that are offline, have a low bandwidth
+    and are out of sync in more than threshold of their checks since the
+    given time.
+    """
 
-    for system, check_results in get_check_results_by_system(since).items():
-        if is_blacklisted(check_results, threshold=threshold):
+    for system, total, offline, low_bandwidth, out_of_sync in get_counts_by_system(
+        since
+    ):
+        if all(
+            int(count) / total > threshold
+            for count in (offline, low_bandwidth, out_of_sync)
+        ):
             yield system
 
 
-def get_check_results_by_system(since: datetime) -> dict[int, list[CheckResults]]:
-    """Return a dict of systems and their check results."""
+def get_counts_by_system(since: datetime) -> ModelSelect:
+    """Return one row per system with its total number of checks and the
+    number of checks that were offline, had a low bandwidth and were out of
+    sync, counted by the database.
 
-    system_check_results = defaultdict(list)
+    The conditions mirror CheckResults.online, CheckResults.low_bandwidth()
+    and "not CheckResults.in_sync". Loading the full records instead took
+    about 17 GB of RAM, mostly the logs in smartctl_full, error_log and
+    chromium_log.
+    """
 
-    for check_result in CheckResults.select().where(CheckResults.timestamp > since):
-        system_check_results[check_result.system].append(check_result)
-
-    return system_check_results
-
-
-def is_blacklisted(
-    check_results: Sequence[CheckResults], *, threshold: float = THRESHOLD
-) -> bool:
-    """Determine whether the given system is blacklisted."""
-
-    return all(
-        percentage > threshold
-        for percentage in (
-            offline_percent(check_results),
-            low_bandwidth_percent(check_results),
-            out_of_sync_percent(check_results),
+    return (
+        CheckResults.select(
+            CheckResults.system,
+            fn.COUNT(CheckResults.id),
+            count_if(
+                (CheckResults.icmp_request == False)  # pylint: disable=C0121
+                | (CheckResults.ssh_login == SuccessFailedUnsupported.FAILED)
+            ),
+            count_if(
+                CheckResults.download.is_null()
+                | (CheckResults.download < MIN_DOWNLOAD)
+            ),
+            count_if(
+                CheckResults.in_sync.is_null()
+                | (CheckResults.in_sync == False)  # pylint: disable=C0121
+            ),
         )
+        .where(CheckResults.timestamp > since)
+        .group_by(CheckResults.system)
+        .tuples()
     )
 
 
-def offline_percent(check_results: Sequence[CheckResults]) -> float:
-    """Return the percentage of checks that yielded offline."""
+def count_if(condition: Expression) -> Function:
+    """Count the rows that match the condition."""
 
-    return len(
-        list(filter(lambda check_result: not check_result.online, check_results))
-    ) / len(check_results)
-
-
-def low_bandwidth_percent(check_results: Sequence[CheckResults]) -> float:
-    """Return the percentage of checks that yielded a low bandwidth."""
-
-    return len(
-        list(filter(lambda check_result: check_result.low_bandwidth(), check_results))
-    ) / len(check_results)
-
-
-def out_of_sync_percent(check_results: Sequence[CheckResults]) -> float:
-    """Return the percentage of checks that yielded an out-of-sync system."""
-
-    return len(
-        list(filter(lambda check_result: not check_result.in_sync, check_results))
-    ) / len(check_results)
+    return fn.SUM(Case(None, [(condition, 1)], 0))
