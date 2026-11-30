@@ -669,8 +669,10 @@ def create_check_bw_once_a_day(
         check_results.download = last_check.download
         LOGGER.info("Use Bandwidth check from last check for System: %i", system.id)
     else:
-        check_results.upload = measure_speed(system)
-        check_results.download = measure_speed(system, reverse=True)
+        # sysmon is the iperf3 client: without -R it sends to the system,
+        # i.e. it measures the system's download (as in the checks above).
+        check_results.download = measure_speed(system)
+        check_results.upload = measure_speed(system, reverse=True)
         LOGGER.info("New Bandwidth check for System: %i", system.id)
 
     check_results.offline_since = get_offline_since(check_results, last_check)

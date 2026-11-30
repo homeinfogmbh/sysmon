@@ -1,5 +1,6 @@
 # Changelog
 
+- 2026-11-30 — Tobias Erlacher: `create_check_bw_once_a_day` speicherte Up- und Download vertauscht (ohne `-R` misst iperf3 den Download des Terminals); Blacklist/„low bandwidth“ bewertete dadurch den Upload gegen `MIN_DOWNLOAD`
 - 2026-11-30 — Tobias Erlacher: iperf3-Bandbreitentest läuft nur noch 3 s statt 10 s pro Richtung (`-t 3`): ~70 GB → ~21 GB VPN-Traffic pro Nacht auf cthulhu; `-n` (Byte-Grenze) verworfen, weil es mit `-R` in iperf3 3.9 hängt
 - 2026-11-29 — Tobias Erlacher: `sysmon-generate-blacklist` zählt offline/low-bandwidth/out-of-sync per `GROUP BY` in der DB statt alle CheckResults (inkl. `smartctl_full`/Logs, 90 Tage) zu laden: ~17 GB → 154 MB RAM, ~12 min → ~20 s; hatte cthulhu am 2026-11-29 00:38–01:48 eingefroren
 - 2026-11-24 — Tobias Erlacher: `/checks` und Offline-Historie laden `smartctl_full` (37 von 38 MB) nicht mehr: `CheckResults.select(cascade=True, skip=...)`; nginx-vhost sysmon komprimiert JSON (`gzip_types`, nur auf cthulhu)
