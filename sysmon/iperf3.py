@@ -14,11 +14,19 @@ def iperf3(
     host: Union[IPv4Address, IPv6Address, str],
     *,
     reverse: bool = False,
+    duration: Optional[int] = None,
     timeout: Optional[int] = None,
 ) -> dict[str, Any]:
-    """Return the transmission speed."""
+    """Return the transmission speed.
+
+    If duration is set, run the test for that many seconds
+    instead of iperf3's default of 10 seconds.
+    """
 
     command = ["/usr/bin/iperf3", "-c", str(host), "-J"]
+
+    if duration is not None:
+        command += ["-t", str(duration)]
 
     if reverse:
         command.append("-R")
