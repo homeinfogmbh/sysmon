@@ -1,5 +1,6 @@
 # Changelog
 
+- 2026-11-30 — Tobias Erlacher: `create_check_bw_once_a_day(..., fresh_bandwidth=True)` misst die Bandbreite immer frisch (für den manuellen Systemcheck `/usr/local/bin/check` auf archtypo); Offline/LTE weiterhin ohne Test, Daemon unverändert
 - 2026-11-30 — Tobias Erlacher: Höchstens 8 iperf3-Tests gleichzeitig über alle Worker (`[checks] iperf_parallel`, Semaphore per Pool-Initializer), damit die Tests nicht cthulhus Uplink statt der Terminals messen
 - 2026-11-30 — Tobias Erlacher: LTE-Systeme bekommen wirklich keinen Bandbreitentest mehr: `islte` wurde in `check_system`/`check_system_bw_once_a_day` erst nach dem Aufruf gesetzt (LTE-Zweig lief nie), und der tägliche iperf3-Block prüfte LTE gar nicht
 - 2026-11-30 — Tobias Erlacher: Offline-Systeme (weder Ping noch HTTP) überspringen SSH-Logs, SSH-Login, application-Abfrage und iperf3 statt jeden Timeout abzuwarten (~80 s → ~10 s pro Offline-System); gespeicherte Werte wie bisher bei Timeouts

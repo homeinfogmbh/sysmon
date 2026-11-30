@@ -571,9 +571,17 @@ def create_check_no_bw(
 
 
 def create_check_bw_once_a_day(
-    system: System, nobwiflte: Optional[bool] = False, islte: Optional[bool] = False
+    system: System,
+    nobwiflte: Optional[bool] = False,
+    islte: Optional[bool] = False,
+    *,
+    fresh_bandwidth: bool = False,
 ) -> CheckResults:
-    """Check the given system. Bandwidth Check once a day"""
+    """Check the given system. Bandwidth Check once a day
+
+    With fresh_bandwidth=True (manual check), iperf3 always runs instead of
+    reusing today's measurement; offline and LTE systems are still skipped.
+    """
     now = datetime.now()
     # Ping first. An unreachable system used to wait out every single
     # timeout (HTTP 15 s, four SSH log fetches 10 s each, SSH login 5 s,
@@ -720,7 +728,11 @@ def create_check_bw_once_a_day(
         # values measured earlier today are not copied over either.
         check_results.download = None
         check_results.upload = None
-    elif (last_check is not None) and (last_check.timestamp.date().day == now.day):
+    elif (
+        not fresh_bandwidth
+        and (last_check is not None)
+        and (last_check.timestamp.date().day == now.day)
+    ):
         check_results.upload = last_check.upload
         check_results.download = last_check.download
         LOGGER.info("Use Bandwidth check from last check for System: %i", system.id)
