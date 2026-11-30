@@ -31,7 +31,8 @@ from sysmon.checks.root_partition import check_root_not_ro
 from sysmon.checks.sensors import check_system_sensors
 from sysmon.checks.logs import get_chromium_log, get_disk_usage, get_error_log, get_smartctl_full, parse_hd_uptime
 from sysmon.checks.smart import get_smart_results
-from sysmon.checks.ssh import check_ssh
+from sysmon.checks.ssh import SSH_CAPABLE_OSS, check_ssh
+from sysmon.enumerations import SuccessFailedUnsupported
 from sysmon.checks.synchronization import is_in_sync
 from sysmon.checks.touchscreen import count_recent_touch_events
 from sysmon.config import get_config
@@ -556,21 +557,44 @@ def create_check_bw_once_a_day(
 ) -> CheckResults:
     """Check the given system. Bandwidth Check once a day"""
     now = datetime.now()
+    # Ping first. An unreachable system used to wait out every single
+    # timeout (HTTP 15 s, four SSH log fetches 10 s each, SSH login 5 s,
+    # iperf3 2 x 15 s): ~80 s per offline system and check run.
+    icmp_request = check_icmp_request(system, timeout=TCP_TIMEOUT)
+    http_request, sysinfo = SuccessFailedUnsupported.UNSUPPORTED, {}
     try:
-        http_request, sysinfo = get_sysinfo(system)
+        http_request, sysinfo = get_sysinfo(
+            system, timeout=15 if icmp_request else TCP_TIMEOUT
+        )
     except Exception as e:
         print(e, system.id)
-    error_log = get_error_log(system)
-    chromium_log = get_chromium_log(system)
-    smartctl_full = get_smartctl_full(system)
+    # Offline = neither ping nor HTTP answers. Skip everything that would only
+    # time out; the stored values are the same the timeouts produced before.
+    offline = not icmp_request and http_request is not SuccessFailedUnsupported.SUCCESS
+    if offline:
+        LOGGER.info("System offline, skipping SSH and bandwidth: %i", system.id)
+        error_log = chromium_log = smartctl_full = None
+        hd_size, hd_free = None, None
+        ssh_login = (
+            SuccessFailedUnsupported.FAILED
+            if system.operating_system in SSH_CAPABLE_OSS
+            else SuccessFailedUnsupported.UNSUPPORTED
+        )
+        application_mode = False
+    else:
+        error_log = get_error_log(system)
+        chromium_log = get_chromium_log(system)
+        smartctl_full = get_smartctl_full(system)
+        hd_size, hd_free = get_disk_usage(system)
+        ssh_login = check_ssh(system, timeout=TCP_TIMEOUT)
+        application_mode = get_application(system, sysinfo)
     hd_uptime = parse_hd_uptime(smartctl_full)
-    hd_size, hd_free = get_disk_usage(system)
     if system.ddb_os:
         if nobwiflte and islte:
             check_results = CheckResults(
                 system=system,
-                icmp_request=check_icmp_request(system, timeout=TCP_TIMEOUT),
-                ssh_login=check_ssh(system, timeout=TCP_TIMEOUT),
+                icmp_request=icmp_request,
+                ssh_login=ssh_login,
                 http_request=http_request,
                 application_state=get_application_state(sysinfo),
                 smart_check=get_smart_results(sysinfo),
@@ -582,7 +606,7 @@ def create_check_bw_once_a_day(
                 sensors=check_system_sensors(sysinfo),
                 in_sync=is_in_sync(system, now),
                 recent_touch_events=count_recent_touch_events(system.deployment, now),
-                application_mode=get_application(system, sysinfo),
+                application_mode=application_mode,
                 error_log=error_log,
                 chromium_log=chromium_log,
                 smartctl_full=smartctl_full,
@@ -593,8 +617,8 @@ def create_check_bw_once_a_day(
         else:
             check_results = CheckResults(
                 system=system,
-                icmp_request=check_icmp_request(system, timeout=TCP_TIMEOUT),
-                ssh_login=check_ssh(system, timeout=TCP_TIMEOUT),
+                icmp_request=icmp_request,
+                ssh_login=ssh_login,
                 http_request=http_request,
                 application_state=get_application_state(sysinfo),
                 smart_check=get_smart_results(sysinfo),
@@ -606,7 +630,7 @@ def create_check_bw_once_a_day(
                 sensors=check_system_sensors(sysinfo),
                 in_sync=is_in_sync(system, now),
                 recent_touch_events=count_recent_touch_events(system.deployment, now),
-                application_mode=get_application(system, sysinfo),
+                application_mode=application_mode,
                 error_log=error_log,
                 chromium_log=chromium_log,
                 smartctl_full=smartctl_full,
@@ -618,8 +642,8 @@ def create_check_bw_once_a_day(
         if nobwiflte and islte:
             check_results = CheckResults(
                 system=system,
-                icmp_request=check_icmp_request(system, timeout=TCP_TIMEOUT),
-                ssh_login=check_ssh(system, timeout=TCP_TIMEOUT),
+                icmp_request=icmp_request,
+                ssh_login=ssh_login,
                 http_request=http_request,
                 application_state=get_application_state(sysinfo),
                 smart_check=get_smart_results(sysinfo),
@@ -633,7 +657,7 @@ def create_check_bw_once_a_day(
                 root_not_ro=check_root_not_ro(sysinfo),
                 sensors=check_system_sensors(sysinfo),
                 recent_touch_events=count_recent_touch_events(system.deployment, now),
-                application_mode=get_application(system, sysinfo),
+                application_mode=application_mode,
                 error_log=error_log,
                 chromium_log=chromium_log,
                 smartctl_full=smartctl_full,
@@ -644,8 +668,8 @@ def create_check_bw_once_a_day(
         else:
             check_results = CheckResults(
                 system=system,
-                icmp_request=check_icmp_request(system, timeout=TCP_TIMEOUT),
-                ssh_login=check_ssh(system, timeout=TCP_TIMEOUT),
+                icmp_request=icmp_request,
+                ssh_login=ssh_login,
                 http_request=http_request,
                 application_state=get_application_state(sysinfo),
                 smart_check=get_smart_results(sysinfo),
@@ -659,7 +683,7 @@ def create_check_bw_once_a_day(
                 root_not_ro=check_root_not_ro(sysinfo),
                 sensors=check_system_sensors(sysinfo),
                 recent_touch_events=count_recent_touch_events(system.deployment, now),
-                application_mode=get_application(system, sysinfo),
+                application_mode=application_mode,
                 error_log=error_log,
                 chromium_log=chromium_log,
                 smartctl_full=smartctl_full,
@@ -677,6 +701,10 @@ def create_check_bw_once_a_day(
         check_results.upload = last_check.upload
         check_results.download = last_check.download
         LOGGER.info("Use Bandwidth check from last check for System: %i", system.id)
+    elif offline:
+        # iperf3 would only time out and return None for both directions.
+        check_results.download = None
+        check_results.upload = None
     else:
         # sysmon is the iperf3 client: without -R it sends to the system,
         # i.e. it measures the system's download (as in the checks above).

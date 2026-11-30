@@ -1,5 +1,6 @@
 # Changelog
 
+- 2026-11-30 — Tobias Erlacher: Offline-Systeme (weder Ping noch HTTP) überspringen SSH-Logs, SSH-Login, application-Abfrage und iperf3 statt jeden Timeout abzuwarten (~80 s → ~10 s pro Offline-System); gespeicherte Werte wie bisher bei Timeouts
 - 2026-11-30 — Tobias Erlacher: Checks schneller: 24 statt 6 Worker-Prozesse (`[checks] processes` in sysmon.conf), die vier SSH-Log-Abrufe teilen sich per `ControlMaster` eine Verbindung (gemessen 3,2 s → 0,9 s), DDBOS-`application()` nur noch einmal statt dreimal pro Check
 - 2026-11-30 — Tobias Erlacher: `create_check_bw_once_a_day` speicherte Up- und Download vertauscht (ohne `-R` misst iperf3 den Download des Terminals); Blacklist/„low bandwidth“ bewertete dadurch den Upload gegen `MIN_DOWNLOAD`
 - 2026-11-30 — Tobias Erlacher: iperf3-Bandbreitentest läuft nur noch 3 s statt 10 s pro Richtung (`-t 3`): ~70 GB → ~21 GB VPN-Traffic pro Nacht auf cthulhu; `-n` (Byte-Grenze) verworfen, weil es mit `-R` in iperf3 3.9 hängt
