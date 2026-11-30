@@ -1,5 +1,5 @@
 # sysmon
-Stand: 2026-11-23, geprüft gegen Commit f222065
+Stand: 2026-11-30, geprüft gegen Commit 5e88292
 
 ## Zweck
 Systems-Monitoring der Digital-Signage-Systeme. Ein Dienst sammelt periodisch
@@ -19,10 +19,12 @@ Console-Scripts (`setup.py`):
   `sysmon-send-statistic`, `sysmon-send-warning`.
 
 Der Daemon iteriert über `hwdb.System` (deployt, nicht virtuell) und führt die
-Checks in `sysmon/checks/` aus (parallel via Pool): `application` (Zustand/
+Checks in `sysmon/checks/` aus (parallel via Pool, Standard 24 Prozesse, in
+`sysmon.conf` per `[checks] processes` einstellbar): `application` (Zustand/
 Version), `black_screen`, `baytrail`, `efi`, `icmp`, `iperf3`, `meminfo`,
 `offline`, `root_partition`, `sensors`, `smart`, `ssh`, `synchronization`,
-`touchscreen`, `logs`.
+`touchscreen`, `logs`. Die Log-Abrufe (`logs`) eines Checks teilen sich per SSH
+`ControlMaster` eine Verbindung (Socket `/tmp/sysmon-ssh-%C`, 30 s Persist).
 
 ## Schnittstellen
 ### Konsumiert

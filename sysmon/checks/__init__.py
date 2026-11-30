@@ -48,12 +48,21 @@ __all__ = [
 
 
 TCP_TIMEOUT = 5  # seconds
+# The workers mostly wait on network timeouts, so far more processes than
+# CPU cores pay off. ~80 MB RAM each. Override in sysmon.conf: [checks] processes
+DEFAULT_PROCESSES = 24
+
+
+def get_processes() -> int:
+    """Return the number of worker processes for the checks."""
+
+    return get_config().getint("checks", "processes", fallback=DEFAULT_PROCESSES)
 
 
 def check_systems(systems: Iterable[System], *, chunk_size: int = 10) -> None:
     """Checks the given systems."""
 
-    with Pool(processes=6) as pool:
+    with Pool(processes=get_processes()) as pool:
         try:
             pool.map(
                 partial(check_system, nobwiflte=True), systems, chunksize=chunk_size
@@ -67,7 +76,7 @@ def check_systems_bw_once_a_day(
 ) -> None:
     """Checks the given systems. Bandwidth check once a day"""
 
-    with Pool(processes=6) as pool:
+    with Pool(processes=get_processes()) as pool:
         try:
             pool.map(
                 partial(check_system_bw_once_a_day, nobwiflte=True),
@@ -305,7 +314,7 @@ def create_check(
                 sensors=check_system_sensors(sysinfo),
                 in_sync=is_in_sync(system, now),
                 recent_touch_events=count_recent_touch_events(system.deployment, now),
-                application_mode=get_application(system),
+                application_mode=get_application(system, sysinfo),
                 error_log=error_log,
                 chromium_log=chromium_log,
                 smartctl_full=smartctl_full,
@@ -331,7 +340,7 @@ def create_check(
                 sensors=check_system_sensors(sysinfo),
                 in_sync=is_in_sync(system, now),
                 recent_touch_events=count_recent_touch_events(system.deployment, now),
-                application_mode=get_application(system),
+                application_mode=get_application(system, sysinfo),
                 error_log=error_log,
                 chromium_log=chromium_log,
                 smartctl_full=smartctl_full,
@@ -358,7 +367,7 @@ def create_check(
                 root_not_ro=check_root_not_ro(sysinfo),
                 sensors=check_system_sensors(sysinfo),
                 recent_touch_events=count_recent_touch_events(system.deployment, now),
-                application_mode=get_application(system),
+                application_mode=get_application(system, sysinfo),
                 error_log=error_log,
                 chromium_log=chromium_log,
                 smartctl_full=smartctl_full,
@@ -386,7 +395,7 @@ def create_check(
                 root_not_ro=check_root_not_ro(sysinfo),
                 sensors=check_system_sensors(sysinfo),
                 recent_touch_events=count_recent_touch_events(system.deployment, now),
-                application_mode=get_application(system),
+                application_mode=get_application(system, sysinfo),
                 error_log=error_log,
                 chromium_log=chromium_log,
                 smartctl_full=smartctl_full,
@@ -451,7 +460,7 @@ def create_check_no_bw(
             sensors=check_system_sensors(sysinfo),
             in_sync=is_in_sync(system, now),
             recent_touch_events=count_recent_touch_events(system.deployment, now),
-            application_mode=get_application(system),
+            application_mode=get_application(system, sysinfo),
             error_log=error_log,
             chromium_log=chromium_log,
             smartctl_full=smartctl_full,
@@ -477,7 +486,7 @@ def create_check_no_bw(
             root_not_ro=check_root_not_ro(sysinfo),
             sensors=check_system_sensors(sysinfo),
             recent_touch_events=count_recent_touch_events(system.deployment, now),
-            application_mode=get_application(system),
+            application_mode=get_application(system, sysinfo),
             error_log=error_log,
             chromium_log=chromium_log,
             smartctl_full=smartctl_full,
@@ -573,7 +582,7 @@ def create_check_bw_once_a_day(
                 sensors=check_system_sensors(sysinfo),
                 in_sync=is_in_sync(system, now),
                 recent_touch_events=count_recent_touch_events(system.deployment, now),
-                application_mode=get_application(system),
+                application_mode=get_application(system, sysinfo),
                 error_log=error_log,
                 chromium_log=chromium_log,
                 smartctl_full=smartctl_full,
@@ -597,7 +606,7 @@ def create_check_bw_once_a_day(
                 sensors=check_system_sensors(sysinfo),
                 in_sync=is_in_sync(system, now),
                 recent_touch_events=count_recent_touch_events(system.deployment, now),
-                application_mode=get_application(system),
+                application_mode=get_application(system, sysinfo),
                 error_log=error_log,
                 chromium_log=chromium_log,
                 smartctl_full=smartctl_full,
@@ -624,7 +633,7 @@ def create_check_bw_once_a_day(
                 root_not_ro=check_root_not_ro(sysinfo),
                 sensors=check_system_sensors(sysinfo),
                 recent_touch_events=count_recent_touch_events(system.deployment, now),
-                application_mode=get_application(system),
+                application_mode=get_application(system, sysinfo),
                 error_log=error_log,
                 chromium_log=chromium_log,
                 smartctl_full=smartctl_full,
@@ -650,7 +659,7 @@ def create_check_bw_once_a_day(
                 root_not_ro=check_root_not_ro(sysinfo),
                 sensors=check_system_sensors(sysinfo),
                 recent_touch_events=count_recent_touch_events(system.deployment, now),
-                application_mode=get_application(system),
+                application_mode=get_application(system, sysinfo),
                 error_log=error_log,
                 chromium_log=chromium_log,
                 smartctl_full=smartctl_full,

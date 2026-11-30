@@ -37,6 +37,15 @@ CHROM_KERN_RE = re.compile(
 CHROM_NOISE_RE = re.compile(r":VERBOSE\d+:|:INFO:|:WARNING:|org\.chromium\.")
 
 
+# Die vier Log-Abrufe eines Checks laufen direkt hintereinander gegen dasselbe Terminal.
+# Mit ControlMaster teilen sie sich eine SSH-Verbindung: nur der erste zahlt den Handshake
+# ueber das VPN. ControlPersist haelt die Verbindung kurz offen und beendet sie danach
+# selbst. check_ssh() nutzt das bewusst nicht, damit es weiter eine echte neue Anmeldung
+# prueft. %C ist ein Hash aus Host, Port und User und haelt den Socket-Pfad kurz.
+SSH_CONTROL_PATH = "/tmp/sysmon-ssh-%C"
+SSH_CONTROL_PERSIST = 30  # seconds
+
+
 def _ssh_command(system: System, user: str, remote_cmd: str) -> list[str]:
     return [
         "/usr/bin/ssh",
@@ -45,6 +54,9 @@ def _ssh_command(system: System, user: str, remote_cmd: str) -> list[str]:
         "-o", "UserKnownHostsFile=/dev/null",
         "-o", "StrictHostKeyChecking=no",
         "-o", f"ConnectTimeout={SSH_TIMEOUT}",
+        "-o", "ControlMaster=auto",
+        "-o", f"ControlPath={SSH_CONTROL_PATH}",
+        "-o", f"ControlPersist={SSH_CONTROL_PERSIST}",
         f"{user}@{system.ip_address}",
         remote_cmd,
     ]

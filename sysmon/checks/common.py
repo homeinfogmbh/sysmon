@@ -2,7 +2,7 @@
 
 from pathlib import Path
 from re import fullmatch
-from typing import Any
+from typing import Any, Optional
 
 from requests import ConnectionError, ReadTimeout, Timeout
 
@@ -66,16 +66,29 @@ def get_sysinfo(
     if system.ddb_os:
         temp_return["application"] = dict()
         temp_return["application"]["name"] = "DDBOS"
-        temp_return["application"]["mode"] = system.application().json()
-        temp_return["application"]["unit"] = system.application().json()
+        # One HTTP request; .json() parses again, so mode and unit stay
+        # separate objects as before.
+        application = system.application()
+        temp_return["application"]["mode"] = application.json()
+        temp_return["application"]["unit"] = application.json()
         temp_return["application"]["package"] = "DDBOS"
         temp_return["application"]["version"] = "DDBOS 1"
 
     return SuccessFailedUnsupported.SUCCESS, temp_return
 
 
-def get_application(system: System):
-    """returns the application mode"""
+def get_application(system: System, sysinfo: Optional[dict[str, Any]] = None):
+    """returns the application mode
+
+    For DDBOS systems get_sysinfo() already fetched the application;
+    reuse it from sysinfo instead of requesting it again.
+    """
+    if system.ddb_os and sysinfo:
+        try:
+            return sysinfo["application"]["mode"]
+        except (KeyError, TypeError):
+            pass
+
     try:
         application = system.application()
         result = application.json()
