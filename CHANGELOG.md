@@ -1,5 +1,6 @@
 # Changelog
 
+- 2026-11-30 — Tobias Erlacher: Höchstens 8 iperf3-Tests gleichzeitig über alle Worker (`[checks] iperf_parallel`, Semaphore per Pool-Initializer), damit die Tests nicht cthulhus Uplink statt der Terminals messen
 - 2026-11-30 — Tobias Erlacher: LTE-Systeme bekommen wirklich keinen Bandbreitentest mehr: `islte` wurde in `check_system`/`check_system_bw_once_a_day` erst nach dem Aufruf gesetzt (LTE-Zweig lief nie), und der tägliche iperf3-Block prüfte LTE gar nicht
 - 2026-11-30 — Tobias Erlacher: Offline-Systeme (weder Ping noch HTTP) überspringen SSH-Logs, SSH-Login, application-Abfrage und iperf3 statt jeden Timeout abzuwarten (~80 s → ~10 s pro Offline-System); gespeicherte Werte wie bisher bei Timeouts
 - 2026-11-30 — Tobias Erlacher: Checks schneller: 24 statt 6 Worker-Prozesse (`[checks] processes` in sysmon.conf), die vier SSH-Log-Abrufe teilen sich per `ControlMaster` eine Verbindung (gemessen 3,2 s → 0,9 s), DDBOS-`application()` nur noch einmal statt dreimal pro Check

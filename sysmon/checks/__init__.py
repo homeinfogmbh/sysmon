@@ -4,7 +4,7 @@ from datetime import datetime, date
 
 from functools import partial
 from json import dumps
-from multiprocessing import Pool
+from multiprocessing import Pool, Semaphore
 from typing import Iterable, Optional
 from requests import post
 from requests.exceptions import ReadTimeout
@@ -22,7 +22,7 @@ from sysmon.checks.black_screen import get_blackscreen_since
 from sysmon.checks.common import get_last_check, get_sysinfo, get_application
 from sysmon.checks.efi import efi_mount_ok
 from sysmon.checks.icmp import check_icmp_request
-from sysmon.checks.iperf3 import measure_speed
+from sysmon.checks.iperf3 import measure_speed, set_semaphore
 from sysmon.checks.meminfo import get_ram_available
 from sysmon.checks.meminfo import get_ram_free
 from sysmon.checks.meminfo import get_ram_total
@@ -60,10 +60,28 @@ def get_processes() -> int:
     return get_config().getint("checks", "processes", fallback=DEFAULT_PROCESSES)
 
 
+# At most this many iperf3 tests run at once across all workers, so they do
+# not compete for cthulhu's uplink. Override: [checks] iperf_parallel
+DEFAULT_IPERF_PARALLEL = 8
+
+
+def get_pool() -> Pool:
+    """Return the worker pool with a shared limit for iperf3 tests."""
+
+    iperf_parallel = get_config().getint(
+        "checks", "iperf_parallel", fallback=DEFAULT_IPERF_PARALLEL
+    )
+    return Pool(
+        processes=get_processes(),
+        initializer=set_semaphore,
+        initargs=(Semaphore(iperf_parallel),),
+    )
+
+
 def check_systems(systems: Iterable[System], *, chunk_size: int = 10) -> None:
     """Checks the given systems."""
 
-    with Pool(processes=get_processes()) as pool:
+    with get_pool() as pool:
         try:
             pool.map(
                 partial(check_system, nobwiflte=True), systems, chunksize=chunk_size
@@ -77,7 +95,7 @@ def check_systems_bw_once_a_day(
 ) -> None:
     """Checks the given systems. Bandwidth check once a day"""
 
-    with Pool(processes=get_processes()) as pool:
+    with get_pool() as pool:
         try:
             pool.map(
                 partial(check_system_bw_once_a_day, nobwiflte=True),

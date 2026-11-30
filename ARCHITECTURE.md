@@ -20,7 +20,8 @@ Console-Scripts (`setup.py`):
 
 Der Daemon iteriert über `hwdb.System` (deployt, nicht virtuell) und führt die
 Checks in `sysmon/checks/` aus (parallel via Pool, Standard 24 Prozesse, in
-`sysmon.conf` per `[checks] processes` einstellbar): `application` (Zustand/
+`sysmon.conf` per `[checks] processes` einstellbar; höchstens 8 iperf3-Tests
+gleichzeitig, `[checks] iperf_parallel`): `application` (Zustand/
 Version), `black_screen`, `baytrail`, `efi`, `icmp`, `iperf3`, `meminfo`,
 `offline`, `root_partition`, `sensors`, `smart`, `ssh`, `synchronization`,
 `touchscreen`, `logs`. Die Log-Abrufe (`logs`) eines Checks teilen sich per SSH
