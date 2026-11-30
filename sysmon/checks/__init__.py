@@ -95,8 +95,8 @@ def check_system(system: System, nobwiflte: Optional[bool] = False) -> CheckResu
         try:
             if nobwiflte and system.deployment.connection == Connection.LTE:
                 LOGGER.info("Checking LTE ( no bandwith test system: %i", system.id)
-                system_check = create_check(system, nobwiflte, islte)
                 islte = True
+                system_check = create_check(system, nobwiflte, islte)
             else:
                 LOGGER.info("Checking system: %i", system.id)
                 system_check = create_check(system)
@@ -223,8 +223,8 @@ def check_system_bw_once_a_day(
         try:
             if nobwiflte and system.deployment.connection == Connection.LTE:
                 LOGGER.info("Checking LTE ( no bandwith test system: %i", system.id)
-                system_check = create_check_bw_once_a_day(system, nobwiflte, islte)
                 islte = True
+                system_check = create_check_bw_once_a_day(system, nobwiflte, islte)
             else:
                 LOGGER.info("Checking system: %i", system.id)
                 system_check = create_check_bw_once_a_day(system)
@@ -697,7 +697,12 @@ def create_check_bw_once_a_day(
         last_check = None
 
     """If last check is from today no bandwidth check"""
-    if (last_check is not None) and (last_check.timestamp.date().day == now.day):
+    if nobwiflte and islte:
+        # No bandwidth test over LTE (data volume). Checked first so that
+        # values measured earlier today are not copied over either.
+        check_results.download = None
+        check_results.upload = None
+    elif (last_check is not None) and (last_check.timestamp.date().day == now.day):
         check_results.upload = last_check.upload
         check_results.download = last_check.download
         LOGGER.info("Use Bandwidth check from last check for System: %i", system.id)
