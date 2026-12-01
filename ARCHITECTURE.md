@@ -1,5 +1,5 @@
 # sysmon
-Stand: 2026-11-30, geprüft gegen Commit 5e88292
+Stand: 2026-12-01, geprüft gegen Commit 28ebd0e
 
 ## Zweck
 Systems-Monitoring der Digital-Signage-Systeme. Ein Dienst sammelt periodisch
@@ -26,6 +26,12 @@ Version), `black_screen`, `baytrail`, `efi`, `icmp`, `iperf3`, `meminfo`,
 `offline`, `root_partition`, `sensors`, `smart`, `ssh`, `synchronization`,
 `touchscreen`, `logs`. Die Log-Abrufe (`logs`) eines Checks teilen sich per SSH
 `ControlMaster` eine Verbindung (Socket `/tmp/sysmon-ssh-%C`, 30 s Persist).
+Ein fehlgeschlagener iperf3-Lauf (3 s je Richtung) wird einmal wiederholt;
+meldet iperf3 einen hängenden Server („server is busy", Timeout, 0 bit/s),
+startet sysmon vorher per SSH `iperf3.service` auf dem Terminal neu.
+iperf3-Fehler landen als Warnung im Journal. Voraussetzung auf dem Terminal:
+`iperf3.service` und eine nftables-Regel `tcp dport 5201 accept` in Chain
+`terminals` (sonst „Bad file descriptor" = Connection refused).
 
 ## Schnittstellen
 ### Konsumiert
