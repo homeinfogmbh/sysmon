@@ -1,5 +1,6 @@
 # Changelog
 
+- 2026-12-02 — Tobias Erlacher: Nachmessung nach Offline nutzt `CheckResults.online` (Ping + SSH) statt „Ping oder HTTP"; Systeme mit kaputtem sshd (z. B. 1238) wurden sonst in jeder Runde neu gemessen
 - 2026-12-02 — Tobias Erlacher: Kommentar/Doku korrigiert: iperf3 3.9 meldet „Bad file descriptor" nicht nur bei Connection refused, sondern auch beim Verbindungs-Timeout (gestörte Leitung, 2149/2185)
 - 2026-12-02 — Tobias Erlacher: Tagesvergleich für die Bandbreiten-Kopie nutzt das Datum des gespeicherten Checks statt der Startzeit und vergleicht das volle Datum statt nur den Tag im Monat; ein um 23:59 gestarteter Check kopierte sonst den Vortageswert in den neuen Tag (1222)
 - 2026-12-02 — Tobias Erlacher: Systeme, die beim nächtlichen Bandbreitentest offline waren, werden beim ersten Online-Check desselben Tages einmal gemessen, statt bis zur nächsten Nacht den leeren Wert zu kopieren (am 2026-12-02: 22 Systeme)

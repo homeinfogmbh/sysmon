@@ -570,17 +570,22 @@ def create_check_no_bw(
     return check_results
 
 
-def _missed_bandwidth_round(last_check: CheckResults, offline: bool) -> bool:
+def _missed_bandwidth_round(last_check: CheckResults, current: CheckResults) -> bool:
     """Return True if the system was offline at its last check and is back now.
 
     Copying today's values would keep such a system without bandwidth until
     the next night (seen 2026-12-02: 22 systems offline at midnight, online
     later). It is measured once; that check is online, so later checks copy
     its result, even if the measurement failed.
+
+    "Online" must be CheckResults.online (ping and SSH), the same test that
+    sets offline_since. The looser "ping or HTTP" of the check itself made
+    systems with a broken sshd (1238) count as back on every round, so they
+    were measured every round.
     """
 
     return (
-        not offline
+        current.online
         and last_check.offline_since is not None
         and last_check.download is None
         and last_check.upload is None
@@ -753,7 +758,7 @@ def create_check_bw_once_a_day(
         # otherwise copy yesterday's values into the new day (1222 on
         # 2026-12-02). Full dates, so a check from a month ago never matches.
         and (last_check.timestamp.date() == check_results.timestamp.date())
-        and not _missed_bandwidth_round(last_check, offline)
+        and not _missed_bandwidth_round(last_check, check_results)
     ):
         check_results.upload = last_check.upload
         check_results.download = last_check.download
