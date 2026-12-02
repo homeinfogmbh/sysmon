@@ -748,7 +748,11 @@ def create_check_bw_once_a_day(
     elif (
         not fresh_bandwidth
         and (last_check is not None)
-        and (last_check.timestamp.date().day == now.day)
+        # Compare with the date this check is stored under, not the start
+        # time (now): a check started at 23:59 and saved at 00:00 would
+        # otherwise copy yesterday's values into the new day (1222 on
+        # 2026-12-02). Full dates, so a check from a month ago never matches.
+        and (last_check.timestamp.date() == check_results.timestamp.date())
         and not _missed_bandwidth_round(last_check, offline)
     ):
         check_results.upload = last_check.upload
