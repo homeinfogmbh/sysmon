@@ -44,10 +44,12 @@ SSH_TIMEOUT = 10  # seconds
 # frees them. Seen on 2026-12-01: "server is busy" (1829) and timeouts with
 # CLOSE-WAIT sockets (703); both measured fine after a restart. Timeouts and
 # "0 bit/s" are flagged as stuck in _run_once().
-# Not listed on purpose: "Connection refused", which iperf3 3.9 reports as
-# "unable to send control message: Bad file descriptor". On 156 and 1101 the
-# nftables chain "terminals" has no "tcp dport 5201 accept" rule (1101 has no
-# iperf3.service either); a restart cannot fix that, so it is only retried.
+# Not listed on purpose: "unable to send control message: Bad file
+# descriptor". iperf3 3.9 reports it whenever it cannot connect at all:
+# connection refused (service stopped, no "tcp dport 5201 accept" rule in the
+# nftables chain "terminals", as on 156 and 1101 on 2026-12-01) and also the
+# --connect-timeout on a lossy or flapping line (2149, 2185 on 2026-12-02).
+# A restart cannot fix either, so it is only retried.
 SERVER_STUCK = ("server is busy",)
 
 

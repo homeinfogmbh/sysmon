@@ -31,7 +31,8 @@ meldet iperf3 einen hängenden Server („server is busy", Timeout, 0 bit/s),
 startet sysmon vorher per SSH `iperf3.service` auf dem Terminal neu.
 iperf3-Fehler landen als Warnung im Journal. Voraussetzung auf dem Terminal:
 `iperf3.service` und eine nftables-Regel `tcp dport 5201 accept` in Chain
-`terminals` (sonst „Bad file descriptor" = Connection refused).
+`terminals` (sonst „Bad file descriptor"; dieselbe Meldung kommt auch bei
+Verbindungs-Timeout auf einer gestörten Leitung).
 Bandbreite wird einmal pro Tag gemessen (Nachtlauf ab 00:00), spätere Checks
 kopieren den Tageswert. Ausnahme: War das System beim letzten Check offline
 und ohne Wert und ist jetzt online, wird es einmal nachgemessen.

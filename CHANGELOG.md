@@ -1,5 +1,6 @@
 # Changelog
 
+- 2026-12-02 — Tobias Erlacher: Kommentar/Doku korrigiert: iperf3 3.9 meldet „Bad file descriptor" nicht nur bei Connection refused, sondern auch beim Verbindungs-Timeout (gestörte Leitung, 2149/2185)
 - 2026-12-02 — Tobias Erlacher: Tagesvergleich für die Bandbreiten-Kopie nutzt das Datum des gespeicherten Checks statt der Startzeit und vergleicht das volle Datum statt nur den Tag im Monat; ein um 23:59 gestarteter Check kopierte sonst den Vortageswert in den neuen Tag (1222)
 - 2026-12-02 — Tobias Erlacher: Systeme, die beim nächtlichen Bandbreitentest offline waren, werden beim ersten Online-Check desselben Tages einmal gemessen, statt bis zur nächsten Nacht den leeren Wert zu kopieren (am 2026-12-02: 22 Systeme)
 - 2026-12-01 — Tobias Erlacher: iperf3-Bandbreitentest wiederholt einen Fehlschlag einmal und startet bei hängendem Server („busy", Timeout, 0 bit/s) vorher `iperf3.service` per SSH neu; Fehlergrund wird geloggt statt verworfen (`--connect-timeout 5 s`). Am 2026-12-01 waren 125 online-Systeme ohne Download-Wert (inkl. LTE, die bewusst nicht getestet werden)
