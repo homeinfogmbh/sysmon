@@ -1,5 +1,6 @@
 # Changelog
 
+- 2026-12-02 — Tobias Erlacher: Systeme, die beim nächtlichen Bandbreitentest offline waren, werden beim ersten Online-Check desselben Tages einmal gemessen, statt bis zur nächsten Nacht den leeren Wert zu kopieren (am 2026-12-02: 22 Systeme)
 - 2026-12-01 — Tobias Erlacher: iperf3-Bandbreitentest wiederholt einen Fehlschlag einmal und startet bei hängendem Server („busy", Timeout, 0 bit/s) vorher `iperf3.service` per SSH neu; Fehlergrund wird geloggt statt verworfen (`--connect-timeout 5 s`). Am 2026-12-01 waren 125 online-Systeme ohne Download-Wert (inkl. LTE, die bewusst nicht getestet werden)
 - 2026-11-30 — Tobias Erlacher: `create_check_bw_once_a_day(..., fresh_bandwidth=True)` misst die Bandbreite immer frisch (für den manuellen Systemcheck `/usr/local/bin/check` auf archtypo); Offline/LTE weiterhin ohne Test, Daemon unverändert
 - 2026-11-30 — Tobias Erlacher: Höchstens 8 iperf3-Tests gleichzeitig über alle Worker (`[checks] iperf_parallel`, Semaphore per Pool-Initializer), damit die Tests nicht cthulhus Uplink statt der Terminals messen

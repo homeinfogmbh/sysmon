@@ -570,6 +570,23 @@ def create_check_no_bw(
     return check_results
 
 
+def _missed_bandwidth_round(last_check: CheckResults, offline: bool) -> bool:
+    """Return True if the system was offline at its last check and is back now.
+
+    Copying today's values would keep such a system without bandwidth until
+    the next night (seen 2026-12-02: 22 systems offline at midnight, online
+    later). It is measured once; that check is online, so later checks copy
+    its result, even if the measurement failed.
+    """
+
+    return (
+        not offline
+        and last_check.offline_since is not None
+        and last_check.download is None
+        and last_check.upload is None
+    )
+
+
 def create_check_bw_once_a_day(
     system: System,
     nobwiflte: Optional[bool] = False,
@@ -732,6 +749,7 @@ def create_check_bw_once_a_day(
         not fresh_bandwidth
         and (last_check is not None)
         and (last_check.timestamp.date().day == now.day)
+        and not _missed_bandwidth_round(last_check, offline)
     ):
         check_results.upload = last_check.upload
         check_results.download = last_check.download

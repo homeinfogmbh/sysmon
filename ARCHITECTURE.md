@@ -1,5 +1,5 @@
 # sysmon
-Stand: 2026-12-01, geprüft gegen Commit 28ebd0e
+Stand: 2026-12-02, geprüft gegen Commit 7e17fe6
 
 ## Zweck
 Systems-Monitoring der Digital-Signage-Systeme. Ein Dienst sammelt periodisch
@@ -32,6 +32,9 @@ startet sysmon vorher per SSH `iperf3.service` auf dem Terminal neu.
 iperf3-Fehler landen als Warnung im Journal. Voraussetzung auf dem Terminal:
 `iperf3.service` und eine nftables-Regel `tcp dport 5201 accept` in Chain
 `terminals` (sonst „Bad file descriptor" = Connection refused).
+Bandbreite wird einmal pro Tag gemessen (Nachtlauf ab 00:00), spätere Checks
+kopieren den Tageswert. Ausnahme: War das System beim letzten Check offline
+und ohne Wert und ist jetzt online, wird es einmal nachgemessen.
 
 ## Schnittstellen
 ### Konsumiert
