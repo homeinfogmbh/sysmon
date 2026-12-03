@@ -2,7 +2,9 @@
 
 from datetime import datetime
 from json import dump, load
+from os import fsync
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import Iterator
 
 from peewee import Case, Expression, Function, ModelSelect, fn
@@ -28,10 +30,33 @@ THRESHOLD = 0.8
 
 
 def generate_blacklist() -> None:
-    """Generates the blacklist."""
+    """Generates the blacklist.
 
-    with BLACKLIST.open("w", encoding="utf-8") as file:
-        dump(list(get_blacklist(datetime.now() - MAX_RETENTION)), file)
+    Writes to a temporary file and renames it, so that concurrent readers
+    never see an empty or half-written blacklist.
+    """
+
+    blacklist = list(get_blacklist(datetime.now() - MAX_RETENTION))
+
+    with NamedTemporaryFile(
+        "w",
+        encoding="utf-8",
+        dir=BLACKLIST.parent,
+        prefix=f".{BLACKLIST.name}.",
+        delete=False,
+    ) as file:
+        tmp = Path(file.name)
+
+        try:
+            dump(blacklist, file)
+            file.flush()
+            fsync(file.fileno())
+            tmp.chmod(0o644)
+        except BaseException:
+            tmp.unlink()
+            raise
+
+    tmp.replace(BLACKLIST)
 
 
 def load_blacklist() -> set[int]:
