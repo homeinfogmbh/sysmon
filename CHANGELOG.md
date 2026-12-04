@@ -1,5 +1,6 @@
 # Changelog
 
+- 2026-12-04 — Tobias Erlacher: Indizes von `checkresults` im Modell deklariert wie live umgesetzt: redundanter Index `checkresults_system` entfernt (abgedeckt durch `(system, timestamp)`, auch für den FK), neuer Index `checkresults_timestamp` für den Cleanup-DELETE (vorher Full Scan)
 - 2026-12-04 — Tobias Erlacher: `smartctl_full` wird nicht mehr in `checkresults` gespeichert (~21 KB pro Check, ~94 % der Tabelle, nirgends gelesen), nur noch in `newestcheckresults`; liefert ein Check keine SMART-Ausgabe, bleibt dort der letzte Wert stehen. Die vier kopierten „newest“-Blöcke sind in `store_newest_check_results()` zusammengefasst
 - 2026-12-03 — Tobias Erlacher: `generate_blacklist()` schreibt `/tmp/sysmon-blacklist.json` atomar (Temp-Datei + Umbenennen); parallele `/blacklist`-Abrufe lasen sonst während der Erzeugung eine leere Datei (HTTP 500 „Expecting value")
 - 2026-12-02 — Tobias Erlacher: Nachmessung nach Offline nutzt `CheckResults.online` (Ping + SSH) statt „Ping oder HTTP"; Systeme mit kaputtem sshd (z. B. 1238) wurden sonst in jeder Runde neu gemessen

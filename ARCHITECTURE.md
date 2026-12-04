@@ -1,5 +1,5 @@
 # sysmon
-Stand: 2026-12-04, geprüft gegen Commit 39d2d5a
+Stand: 2026-12-04, geprüft gegen Commit bf64c39
 
 ## Zweck
 Systems-Monitoring der Digital-Signage-Systeme. Ein Dienst sammelt periodisch
@@ -56,6 +56,10 @@ und ohne Wert und ist jetzt online, wird es einmal nachgemessen.
   (`CheckResults.NOT_STORED`, war ~94 % der Tabelle); die SMART-Rohausgabe steht nur
   in `newestcheckresults` und behält dort den letzten gelesenen Wert, wenn ein Check
   keine liefert (offline, SSH-Fehler). `hd_uptime` wird weiter pro Check gespeichert.
+  Indizes `checkresults` (live und in `CheckResults.Meta.indexes`): `(system, timestamp)`
+  für alle Abfragen pro System und den FK, `(timestamp)` für `sysmon-cleanup`; kein
+  eigener Index auf `system`. Die Tabelle wurde am 2026-12-04 per Kopie + RENAME neu
+  aufgebaut (52 GB → 0,5 GB); die IDs springen dort um 5000.
 - **HTTP-Endpoints** (Auth via `his`: alle Routen `@authenticated` + `@authorized("sysmon")`, Admin-Routen zusätzlich `@root`; `@APPLICATION.route` muss oberster Decorator sein), u. a.:
   `GET /checks` (alle Check-Ergebnisse), `GET /check/<system>` (Live-Check),
   `GET /screenshot/<system>` (JPEG), sowie Warningmail-/Customer-/

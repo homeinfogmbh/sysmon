@@ -67,6 +67,15 @@ class Warningmail(SysmonModel):
 class CheckResults(SysmonModel):
     """Storage container for check results."""
 
+    class Meta:
+        # As on the live table since 2026-12-04. (system, timestamp) serves
+        # all per-system lookups and the foreign key, so system has no index
+        # of its own. timestamp alone is for the cleanup DELETE.
+        indexes = (
+            (("system", "timestamp"), False),
+            (("timestamp",), False),
+        )
+
     timestamp = DateTimeField(default=datetime.now)
     system = ForeignKeyField(
         System,
@@ -74,6 +83,7 @@ class CheckResults(SysmonModel):
         on_delete="CASCADE",
         on_update="CASCADE",
         lazy_load=False,
+        index=False,
     )
     icmp_request = BooleanField()
     ssh_login = EnumField(SuccessFailedUnsupported)
@@ -201,8 +211,19 @@ class CheckResults(SysmonModel):
 class NewestCheckResults(CheckResults):
     """Storage container for newest Check result by System."""
 
+    class Meta:
+        indexes = ()
+
     NOT_STORED = ()
 
+    # One record per system: a plain index on system, as on the live table.
+    system = ForeignKeyField(
+        System,
+        column_name="system",
+        on_delete="CASCADE",
+        on_update="CASCADE",
+        lazy_load=False,
+    )
     icmp_request = BooleanField()
 
 
