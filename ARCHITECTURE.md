@@ -1,5 +1,5 @@
 # sysmon
-Stand: 2026-12-02, geprüft gegen Commit 7e17fe6
+Stand: 2026-12-04, geprüft gegen Commit 39d2d5a
 
 ## Zweck
 Systems-Monitoring der Digital-Signage-Systeme. Ein Dienst sammelt periodisch
@@ -52,6 +52,10 @@ und ohne Wert und ist jetzt online, wird es einmal nachgemessen.
   (`UserNotificationEmail`, `ExtraUserNotificationEmail`,
   `StatisticUserNotificationEmail`). ⚠️ Das entfernte Newsletter-Feature ließ die
   DB-Tabellen `newsletter`/`newsletterlistitems` verwaist zurück (bei Bedarf droppen).
+  `checkresults.smartctl_full` wird seit 2026-12-04 nicht mehr geschrieben
+  (`CheckResults.NOT_STORED`, war ~94 % der Tabelle); die SMART-Rohausgabe steht nur
+  in `newestcheckresults` und behält dort den letzten gelesenen Wert, wenn ein Check
+  keine liefert (offline, SSH-Fehler). `hd_uptime` wird weiter pro Check gespeichert.
 - **HTTP-Endpoints** (Auth via `his`: alle Routen `@authenticated` + `@authorized("sysmon")`, Admin-Routen zusätzlich `@root`; `@APPLICATION.route` muss oberster Decorator sein), u. a.:
   `GET /checks` (alle Check-Ergebnisse), `GET /check/<system>` (Live-Check),
   `GET /screenshot/<system>` (JPEG), sowie Warningmail-/Customer-/
@@ -64,7 +68,9 @@ und ohne Wert und ist jetzt online, wird es einmal nachgemessen.
 ## Deployment / Laufzeit
 Python-Package (`setuptools_scm`-Versionierung). Der Sammellauf läuft
 timer-gesteuert (`sysmon.timer`) als systemd-Dienst; weitere Timer für Cleanup,
-Blacklist-Generierung und Mailings. Das WSGI-Backend wird unter
+Blacklist-Generierung und Mailings. ⚠️ Auf cthulhu ist `sysmon.timer` deaktiviert und
+`sysmon.service` läuft wegen `Restart=always` Runde an Runde (seit den Beschleunigungen
+vom 2026-11-30 ~13,5 min pro Runde, ~104 Checks pro System und Tag). Das WSGI-Backend wird unter
 `sysmon.homeinfo.de` bereitgestellt. ⚠️ ANNAHME: Auslieferung per mod_wsgi/uwsgi
 hinter dem HIS-Stack; genaues Webserver-Setup nicht aus dem Repo ersichtlich.
 

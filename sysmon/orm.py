@@ -104,6 +104,27 @@ class CheckResults(SysmonModel):
     hd_size = IntegerField(null=True)   # MB
     hd_free = IntegerField(null=True)   # MB
 
+    # Fields that are filled during a check but not written to this table.
+    # smartctl_full was ~94 % of checkresults (about 21 KB per check, ~100
+    # checks per system and day) and nothing reads it back: hd_uptime is
+    # parsed from it during the check. It is kept in newestcheckresults only.
+    NOT_STORED = ("smartctl_full",)
+
+    def save(self, *args, **kwargs):
+        """Save the record without the fields in NOT_STORED.
+
+        The values stay on the instance, so the check result can still be
+        copied to newestcheckresults after saving.
+        """
+        if self.NOT_STORED and kwargs.get("only") is None:
+            kwargs["only"] = [
+                field
+                for field in self._meta.sorted_fields
+                if field.name not in self.NOT_STORED
+            ]
+
+        return super().save(*args, **kwargs)
+
     @classmethod
     def select(
         cls, *args, cascade: bool = False, skip: Container[str] = ()
@@ -179,6 +200,8 @@ class CheckResults(SysmonModel):
 
 class NewestCheckResults(CheckResults):
     """Storage container for newest Check result by System."""
+
+    NOT_STORED = ()
 
     icmp_request = BooleanField()
 

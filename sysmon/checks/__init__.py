@@ -45,6 +45,7 @@ __all__ = [
     "check_systems_bw_once_a_day",
     "check_system_bw_once_a_day",
     "create_check_no_bw",
+    "store_newest_check_results",
 ]
 
 
@@ -76,6 +77,44 @@ def get_pool() -> Pool:
         initializer=set_semaphore,
         initargs=(Semaphore(iperf_parallel),),
     )
+
+
+# Copied from a check into newestcheckresults. ram_*, timestamp and
+# blackscreen_since have never been part of the newest record.
+NEWEST_FIELDS = (
+    "system", "icmp_request", "ssh_login", "http_request", "application_state",
+    "smart_check", "baytrail_freeze", "fsck_repair", "application_version",
+    "efi_mount_ok", "download", "upload", "root_not_ro", "sensors", "in_sync",
+    "recent_touch_events", "application_mode", "error_log", "chromium_log",
+    "smartctl_full", "hd_uptime", "hd_size", "hd_free", "offline_since",
+)
+
+
+def store_newest_check_results(check_results: CheckResults) -> NewestCheckResults:
+    """Replace the system's newestcheckresults record with the given check.
+
+    smartctl_full is stored only here, not in checkresults (see
+    CheckResults.NOT_STORED). If this check got no SMART output (system
+    offline, SSH failed, smartctl missing), the previous output is kept, so
+    the record always holds the latest SMART data that was ever read.
+    """
+
+    newest = NewestCheckResults(
+        **{field: getattr(check_results, field) for field in NEWEST_FIELDS}
+    )
+
+    if not newest.smartctl_full:
+        newest.smartctl_full = (
+            NewestCheckResults.select(NewestCheckResults.smartctl_full)
+            .where(NewestCheckResults.system == check_results.system)
+            .scalar()
+        )
+
+    NewestCheckResults.delete().where(
+        NewestCheckResults.system == check_results.system
+    ).execute()
+    newest.save()
+    return newest
 
 
 def check_systems(systems: Iterable[System], *, chunk_size: int = 10) -> None:
@@ -124,37 +163,7 @@ def check_system(system: System, nobwiflte: Optional[bool] = False) -> CheckResu
 
         system_check.save()
 
-        # delete old check and add newest check to db
-        NewestCheckResults.delete().where(
-            NewestCheckResults.system == system_check.system
-        ).execute()
-        newest_check_results = NewestCheckResults(
-            system=system_check.system,
-            icmp_request=system_check.icmp_request,
-            ssh_login=system_check.ssh_login,
-            http_request=system_check.http_request,
-            application_state=system_check.application_state,
-            smart_check=system_check.smart_check,
-            baytrail_freeze=system_check.baytrail_freeze,
-            fsck_repair=system_check.fsck_repair,
-            application_version=system_check.application_version,
-            efi_mount_ok=system_check.efi_mount_ok,
-            download=system_check.download,
-            upload=system_check.upload,
-            root_not_ro=system_check.root_not_ro,
-            sensors=system_check.sensors,
-            in_sync=system_check.in_sync,
-            recent_touch_events=system_check.recent_touch_events,
-            application_mode=system_check.application_mode,
-            error_log=system_check.error_log,
-            chromium_log=system_check.chromium_log,
-            smartctl_full=system_check.smartctl_full,
-            hd_uptime=system_check.hd_uptime,
-            hd_size=system_check.hd_size,
-            hd_free=system_check.hd_free,
-        )
-        newest_check_results.offline_since = system_check.offline_since
-        newest_check_results.save()
+        store_newest_check_results(system_check)
         if get_config().get("smitrac", "enabled"):
             try:
                 system_to_post = System.select(cascade=True).where(System.id == system_check.system.id).get()
@@ -183,37 +192,7 @@ def check_system_no_bw(
 
         system_check.save()
 
-        # delete old check and add newest check to db
-        NewestCheckResults.delete().where(
-            NewestCheckResults.system == system_check.system
-        ).execute()
-        newest_check_results = NewestCheckResults(
-            system=system_check.system,
-            icmp_request=system_check.icmp_request,
-            ssh_login=system_check.ssh_login,
-            http_request=system_check.http_request,
-            application_state=system_check.application_state,
-            smart_check=system_check.smart_check,
-            baytrail_freeze=system_check.baytrail_freeze,
-            fsck_repair=system_check.fsck_repair,
-            application_version=system_check.application_version,
-            efi_mount_ok=system_check.efi_mount_ok,
-            download=system_check.download,
-            upload=system_check.upload,
-            root_not_ro=system_check.root_not_ro,
-            sensors=system_check.sensors,
-            in_sync=system_check.in_sync,
-            recent_touch_events=system_check.recent_touch_events,
-            application_mode=system_check.application_mode,
-            error_log=system_check.error_log,
-            chromium_log=system_check.chromium_log,
-            smartctl_full=system_check.smartctl_full,
-            hd_uptime=system_check.hd_uptime,
-            hd_size=system_check.hd_size,
-            hd_free=system_check.hd_free,
-        )
-        newest_check_results.offline_since = system_check.offline_since
-        newest_check_results.save()
+        store_newest_check_results(system_check)
         if get_config().get("smitrac", "enabled"):
             try:
                 system_to_post = System.select(cascade=True).where(System.id == system_check.system.id).get()
@@ -252,37 +231,7 @@ def check_system_bw_once_a_day(
 
         system_check.save()
 
-        # delete old check and add newest check to db
-        NewestCheckResults.delete().where(
-            NewestCheckResults.system == system_check.system
-        ).execute()
-        newest_check_results = NewestCheckResults(
-            system=system_check.system,
-            icmp_request=system_check.icmp_request,
-            ssh_login=system_check.ssh_login,
-            http_request=system_check.http_request,
-            application_state=system_check.application_state,
-            smart_check=system_check.smart_check,
-            baytrail_freeze=system_check.baytrail_freeze,
-            fsck_repair=system_check.fsck_repair,
-            application_version=system_check.application_version,
-            efi_mount_ok=system_check.efi_mount_ok,
-            download=system_check.download,
-            upload=system_check.upload,
-            root_not_ro=system_check.root_not_ro,
-            sensors=system_check.sensors,
-            in_sync=system_check.in_sync,
-            recent_touch_events=system_check.recent_touch_events,
-            application_mode=system_check.application_mode,
-            error_log=system_check.error_log,
-            chromium_log=system_check.chromium_log,
-            smartctl_full=system_check.smartctl_full,
-            hd_uptime=system_check.hd_uptime,
-            hd_size=system_check.hd_size,
-            hd_free=system_check.hd_free,
-        )
-        newest_check_results.offline_since = system_check.offline_since
-        newest_check_results.save()
+        store_newest_check_results(system_check)
         if get_config().get("smitrac", "enabled"):
             try:
                 system_to_post = System.select(cascade=True).where(System.id == system_check.system.id).get()
@@ -523,36 +472,7 @@ def create_check_no_bw(
         check_results.download = last_check.download
     check_results.save()
 
-    NewestCheckResults.delete().where(
-        NewestCheckResults.system == check_results.system
-    ).execute()
-    newest_check_results = NewestCheckResults(
-        system=check_results.system,
-        icmp_request=check_results.icmp_request,
-        ssh_login=check_results.ssh_login,
-        http_request=check_results.http_request,
-        application_state=check_results.application_state,
-        smart_check=check_results.smart_check,
-        baytrail_freeze=check_results.baytrail_freeze,
-        fsck_repair=check_results.fsck_repair,
-        application_version=check_results.application_version,
-        efi_mount_ok=check_results.efi_mount_ok,
-        download=check_results.download,
-        upload=check_results.upload,
-        root_not_ro=check_results.root_not_ro,
-        sensors=check_results.sensors,
-        in_sync=check_results.in_sync,
-        recent_touch_events=check_results.recent_touch_events,
-        application_mode=check_results.application_mode,
-        error_log=check_results.error_log,
-        chromium_log=check_results.chromium_log,
-        smartctl_full=check_results.smartctl_full,
-        hd_uptime=check_results.hd_uptime,
-        hd_size=check_results.hd_size,
-        hd_free=check_results.hd_free,
-    )
-    newest_check_results.offline_since = check_results.offline_since
-    newest_check_results.save()
+    store_newest_check_results(check_results)
     if get_config().get("smitrac", "enabled"):
         try:
             system_to_post = System.select(cascade=True).where(System.id == check_results.system.id).get()
