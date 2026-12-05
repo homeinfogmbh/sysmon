@@ -1,5 +1,5 @@
 # sysmon
-Stand: 2026-12-05, geprüft gegen Commit eaabc66
+Stand: 2026-12-05, geprüft gegen Commit 2f5a239
 
 ## Zweck
 Systems-Monitoring der Digital-Signage-Systeme. Ein Dienst sammelt periodisch
@@ -25,6 +25,22 @@ zu mehr als 80 %. Seit 2026-12-05 zählt dabei jeder geprüfte Tag gleich
 (Anteil je System und Tag, dann Mittel über die Tage), nicht mehr jeder Check;
 so hängt das Ergebnis nicht an der Check-Frequenz und nicht am Zusammenfassen
 alter Tage in `checkresults`.
+
+Cleanup (`sysmon-cleanup`, `sysmon/cleanup.py`): löscht Checks älter als
+`--days` (Standard 90 = `MAX_RETENTION`). Mit `--rollup` fasst es zusätzlich
+jeden System-Tag älter als `--rollup-after` (Standard 7 Tage) zu einer Zeile
+zusammen, wenn alle Checks des Tages dasselbe Ergebnis hatten: gleiche
+`STATUS_COLUMNS` (Ping, SSH, HTTP, App-Zustand/-Modus/-Version, SMART,
+Baytrail, fsck, EFI, Root rw, Sensoren, Sync, `offline_since`,
+`blackscreen_since`) und gleiches „Download/Upload fehlt oder unter Minimum“.
+Behalten wird der neueste Check mit Bandbreitenwert, sonst der neueste. Tage mit
+unterschiedlichen Ergebnissen bleiben vollständig. Damit bleiben alle
+Auswertungen alter Tage gleich (sysmon2/smitrac schlechtester Wert des Tages,
+Newsletter und Blacklist mit Anteilen je Tag, `MeanStats`); verloren gehen nur
+RAM, Touch-Events, HD-Werte und Logs der übrigen Checks. Jeder Tag läuft in
+einer eigenen Transaktion und wird zurückgerollt, wenn die Zahl gelöschter
+Zeilen nicht passt; ein zweiter Lauf ändert nichts. `--dry-run` zählt nur.
+`sysmon-cleanup.service` ruft das Script noch **ohne** `--rollup` auf.
 
 Der Daemon iteriert über `hwdb.System` (deployt, nicht virtuell) und führt die
 Checks in `sysmon/checks/` aus (parallel via Pool, Standard 24 Prozesse, in

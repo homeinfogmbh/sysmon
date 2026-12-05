@@ -1,5 +1,6 @@
 # Changelog
 
+- 2026-12-05 — Tobias Erlacher: `sysmon-cleanup --rollup` fasst System-Tage älter als 7 Tage mit lauter gleichen Ergebnissen zu einer Zeile zusammen, `--dry-run` zählt nur; `--days` nimmt jetzt eine Zahl an (vorher TypeError). Auf einer Kopie getestet: 916.512 von 1.145.263 Zeilen weg, alle Tagesauswertungen identisch, zweiter Lauf ändert nichts
 - 2026-12-05 — Tobias Erlacher: Blacklist zählt jeden geprüften Tag gleich (Anteile je System und Tag, dann Mittel über die Tage) statt jeden Check; `get_counts_by_system()` → `get_shares_by_system()`. Live verglichen: 329 → 340 Systeme (17 fallen raus, 28 kommen dazu), Abfrage 27 s → 9 s
 
 - 2026-12-04 — Tobias Erlacher: Indizes von `checkresults` im Modell deklariert wie live umgesetzt: redundanter Index `checkresults_system` entfernt (abgedeckt durch `(system, timestamp)`, auch für den FK), neuer Index `checkresults_timestamp` für den Cleanup-DELETE (vorher Full Scan)
