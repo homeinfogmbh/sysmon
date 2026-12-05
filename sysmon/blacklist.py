@@ -77,24 +77,27 @@ def authorized_blacklist(account: Account) -> ModelSelect:
 
 def get_blacklist(since: datetime, *, threshold: float = THRESHOLD) -> Iterator[int]:
     """Yield the IDs of systems that are offline, have a low bandwidth
-    and are out of sync in more than threshold of their checks since the
-    given time.
+    and are out of sync on more than threshold of their checked days since
+    the given time.
     """
 
-    for system, total, offline, low_bandwidth, out_of_sync in get_counts_by_system(
-        since
-    ):
+    for system, offline, low_bandwidth, out_of_sync in get_shares_by_system(since):
         if all(
-            int(count) / total > threshold
-            for count in (offline, low_bandwidth, out_of_sync)
+            float(share) > threshold
+            for share in (offline, low_bandwidth, out_of_sync)
         ):
             yield system
 
 
-def get_counts_by_system(since: datetime) -> ModelSelect:
-    """Return one row per system with its total number of checks and the
-    number of checks that were offline, had a low bandwidth and were out of
-    sync, counted by the database.
+def get_shares_by_system(since: datetime) -> ModelSelect:
+    """Return one row per system with the share of checks that were offline,
+    had a low bandwidth and were out of sync, computed by the database.
+
+    Every checked day weighs the same: the shares are first taken per system
+    and day and then averaged over the days. Counting checks instead made
+    the result depend on how often sysmon ran (about 5 checks a day until
+    2026-11-22, about 100 since 2026-11-30), and sysmon-cleanup collapses
+    old days whose checks all had the same result into one row.
 
     The conditions mirror CheckResults.online, CheckResults.low_bandwidth()
     and "not CheckResults.in_sync". Loading the full records instead took
@@ -102,25 +105,36 @@ def get_counts_by_system(since: datetime) -> ModelSelect:
     chromium_log.
     """
 
-    return (
+    daily = (
         CheckResults.select(
-            CheckResults.system,
-            fn.COUNT(CheckResults.id),
+            CheckResults.system.alias("system"),
+            fn.COUNT(CheckResults.id).alias("total"),
             count_if(
                 (CheckResults.icmp_request == False)  # pylint: disable=C0121
                 | (CheckResults.ssh_login == SuccessFailedUnsupported.FAILED)
-            ),
+            ).alias("offline"),
             count_if(
                 CheckResults.download.is_null()
                 | (CheckResults.download < MIN_DOWNLOAD)
-            ),
+            ).alias("low_bandwidth"),
             count_if(
                 CheckResults.in_sync.is_null()
                 | (CheckResults.in_sync == False)  # pylint: disable=C0121
-            ),
+            ).alias("out_of_sync"),
         )
         .where(CheckResults.timestamp > since)
-        .group_by(CheckResults.system)
+        .group_by(CheckResults.system, fn.DATE(CheckResults.timestamp))
+        .alias("daily")
+    )
+    return (
+        CheckResults.select(
+            daily.c.system,
+            fn.AVG(daily.c.offline / daily.c.total),
+            fn.AVG(daily.c.low_bandwidth / daily.c.total),
+            fn.AVG(daily.c.out_of_sync / daily.c.total),
+        )
+        .from_(daily)
+        .group_by(daily.c.system)
         .tuples()
     )
 

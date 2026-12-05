@@ -1,5 +1,5 @@
 # sysmon
-Stand: 2026-12-04, geprüft gegen Commit bf64c39
+Stand: 2026-12-05, geprüft gegen Commit eaabc66
 
 ## Zweck
 Systems-Monitoring der Digital-Signage-Systeme. Ein Dienst sammelt periodisch
@@ -17,6 +17,14 @@ Console-Scripts (`setup.py`):
 - `sysmon` = `sysmon.daemon:spawn` — Monitoring-Daemon (Sammellauf).
 - `sysmon-cleanup`, `sysmon-notify`, `sysmon-generate-blacklist`,
   `sysmon-send-statistic`, `sysmon-send-warning`.
+
+Blacklist (`sysmon-generate-blacklist` → `/tmp/sysmon-blacklist.json`, Route
+`/blacklist`): ein System steht darauf, wenn es in den letzten 90 Tagen
+(`MAX_RETENTION`) offline, unter `MIN_DOWNLOAD` und nicht synchron war, jeweils
+zu mehr als 80 %. Seit 2026-12-05 zählt dabei jeder geprüfte Tag gleich
+(Anteil je System und Tag, dann Mittel über die Tage), nicht mehr jeder Check;
+so hängt das Ergebnis nicht an der Check-Frequenz und nicht am Zusammenfassen
+alter Tage in `checkresults`.
 
 Der Daemon iteriert über `hwdb.System` (deployt, nicht virtuell) und führt die
 Checks in `sysmon/checks/` aus (parallel via Pool, Standard 24 Prozesse, in
