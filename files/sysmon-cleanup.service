@@ -6,4 +6,4 @@ OnFailure=notify-failed@%n
 [Service]
 User=sysmon
 Group=sysmon
-ExecStart=/usr/local/bin/sysmon-cleanup
+ExecStart=/usr/local/bin/sysmon-cleanup --rollup

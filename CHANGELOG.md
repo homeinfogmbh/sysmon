@@ -1,5 +1,6 @@
 # Changelog
 
+- 2026-12-05 — Tobias Erlacher: `sysmon-cleanup.service` läuft mit `--rollup`, die Zusammenfassung alter Tage läuft also jede Nacht mit (erster Lauf von Hand am 2026-12-05 auf cthulhu: 914.678 Zeilen, Tabelle nach `OPTIMIZE TABLE` 531 → 291 MB)
 - 2026-12-05 — Tobias Erlacher: `sysmon-cleanup --rollup` fasst System-Tage älter als 7 Tage mit lauter gleichen Ergebnissen zu einer Zeile zusammen, `--dry-run` zählt nur; `--days` nimmt jetzt eine Zahl an (vorher TypeError). Auf einer Kopie getestet: 916.512 von 1.145.263 Zeilen weg, alle Tagesauswertungen identisch, zweiter Lauf ändert nichts
 - 2026-12-05 — Tobias Erlacher: Blacklist zählt jeden geprüften Tag gleich (Anteile je System und Tag, dann Mittel über die Tage) statt jeden Check; `get_counts_by_system()` → `get_shares_by_system()`. Live verglichen: 329 → 340 Systeme (17 fallen raus, 28 kommen dazu), Abfrage 27 s → 9 s
 

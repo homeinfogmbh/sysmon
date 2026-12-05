@@ -1,5 +1,5 @@
 # sysmon
-Stand: 2026-12-05, geprüft gegen Commit 2f5a239
+Stand: 2026-12-05, geprüft gegen Commit c6479bf
 
 ## Zweck
 Systems-Monitoring der Digital-Signage-Systeme. Ein Dienst sammelt periodisch
@@ -40,7 +40,10 @@ Newsletter und Blacklist mit Anteilen je Tag, `MeanStats`); verloren gehen nur
 RAM, Touch-Events, HD-Werte und Logs der übrigen Checks. Jeder Tag läuft in
 einer eigenen Transaktion und wird zurückgerollt, wenn die Zahl gelöschter
 Zeilen nicht passt; ein zweiter Lauf ändert nichts. `--dry-run` zählt nur.
-`sysmon-cleanup.service` ruft das Script noch **ohne** `--rollup` auf.
+`sysmon-cleanup.service` ruft das Script seit 2026-12-05 mit `--rollup` auf
+(täglich über `sysmon-cleanup.timer`). Der Unit-File wird von `./setup.py
+install` nicht zuverlässig erneuert: auf cthulhu liegt er unter
+`/usr/lib/systemd/system`, auf rlyeh unter `/etc/systemd/system`.
 
 Der Daemon iteriert über `hwdb.System` (deployt, nicht virtuell) und führt die
 Checks in `sysmon/checks/` aus (parallel via Pool, Standard 24 Prozesse, in
