@@ -1,6 +1,7 @@
 # Changelog
 
 
+- 2026-12-09 — Claude: eMMC-Verschleißprüfung: Ist die Root-Platte eines Systems eMMC (kein SMART, oft mit leerem USB-Kartenleser als `/dev/sda`), speichert `get_smartctl_full()` `life_time`/`pre_eol_info` aus `/sys/block/mmcblkN/device/` als JSON, und `get_smart_results()` setzt daraus `smart_check` (failed ab 90 % Lebensdauer oder Reserveblock-Warnung) statt `unsupported`. Betrifft 9 Systeme (655, 657, 695, 1440, 1447, 23107, 23142, 23205, 23217), auf 8 erreichbaren getestet.
 - 2026-12-09 — Claude: `get_smartctl_full()` behält die Ausgabe auch bei smartctl-Exitcodes mit Bit 3–7 (Platte meldet Fehler, Attribute über Schwelle, Fehler-/Selbsttest-Log); nur Bit 0–2 (Gerät nicht lesbar) gilt als Fehler. Vorher verwarf `check=True` genau die Daten defekter Platten (30 Systeme ohne SMART-Daten, 24 davon mit FAILED)
 - 2026-12-09 — Claude: `get_smartctl_full()` fragt nur ein vorhandenes Gerät ab (`/dev/sda`, sonst `/dev/nvme0`). Vorher schrieb smartctl mit `--json` auch für das fehlende `/dev/sda` ein Fehlerdokument nach stdout, auf NVMe-Systemen wurden so zwei JSON-Dokumente gespeichert (ungültig, „kein smartctl data“, `hd_uptime` leer) – 104 Systeme betroffen
 - 2026-12-09 — Claude: neue Route `GET /serverchecks` liefert die letzten Ergebnisse der AlertScript-Serverchecks (Proxy auf `http://135.181.45.249/api.php`, dort per IP-Allowlist ohne Login) für das Servicetool-Dashboard; 502, wenn AlertScript nicht erreichbar ist.

@@ -1,5 +1,5 @@
 # sysmon
-Stand: 2026-12-09, geprüft gegen Commit 45dd917 (plus Route `/serverchecks`, siehe CHANGELOG.md)
+Stand: 2026-12-09, geprüft gegen Commit d42221d (plus eMMC-Verschleißprüfung, siehe CHANGELOG.md)
 
 ## Zweck
 Systems-Monitoring der Digital-Signage-Systeme. Ein Dienst sammelt periodisch
@@ -51,7 +51,14 @@ Checks in `sysmon/checks/` aus (parallel via Pool, Standard 24 Prozesse, in
 gleichzeitig, `[checks] iperf_parallel`): `application` (Zustand/
 Version), `black_screen`, `baytrail`, `efi`, `icmp`, `iperf3`, `meminfo`,
 `offline`, `root_partition`, `sensors`, `smart`, `ssh`, `synchronization`,
-`touchscreen`, `logs`. Die Log-Abrufe (`logs`) eines Checks teilen sich per SSH
+`touchscreen`, `logs`. `smart` wertet die SMART-Ergebnisse aus dem sysinfo von
+`digsigctl` aus; Systeme, deren Root-Platte eMMC ist (kein SMART), bekommen
+stattdessen die Verschleißwerte des eMMC: `logs.get_smartctl_full()` legt dann
+statt der smartctl-JSON ein kleines JSON `{"device": {"type": "emmc"}, "emmc":
+{"life_time", "pre_eol_info"}}` ab (aus `/sys/block/mmcblkN/device/`), und
+`smart.get_emmc_health()` setzt `smart_check` = failed ab `life_time` 0x0A
+(90–100 % der Löschzyklen) oder `pre_eol_info` ≥ 0x02 (Reserveblöcke knapp).
+Die Log-Abrufe (`logs`) eines Checks teilen sich per SSH
 `ControlMaster` eine Verbindung (Socket `/tmp/sysmon-ssh-%C`, 30 s Persist).
 Ein fehlgeschlagener iperf3-Lauf (3 s je Richtung) wird einmal wiederholt;
 meldet iperf3 einen hängenden Server („server is busy", Timeout, 0 bit/s),

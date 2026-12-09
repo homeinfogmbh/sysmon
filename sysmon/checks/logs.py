@@ -140,8 +140,18 @@ def get_smartctl_full(system: System) -> Optional[str]:
     # read the device. Bits 3-7 report disk problems (failing, attributes past
     # threshold, error/self-test log entries) with complete output, so they
     # must not make _run_ssh() drop it - those are the disks that matter most.
+    # Systems whose root disk is eMMC have no SMART (often a USB card reader
+    # shows up as an empty /dev/sda next to it): for them store a small JSON
+    # document with the eMMC wear values instead; smart.get_emmc_health()
+    # evaluates it.
     output = _run_ssh(
         system,
+        'p=$(lsblk -ndo PKNAME "$(findmnt -nvo SOURCE /)" 2>/dev/null); '
+        'case "$p" in mmcblk*) e=/sys/block/$p/device; '
+        '[ -r "$e/life_time" ] || exit 1; '
+        "printf '{\"device\": {\"name\": \"/dev/%s\", \"type\": \"emmc\"}, "
+        "\"emmc\": {\"name\": \"%s\", \"life_time\": \"%s\", \"pre_eol_info\": \"%s\"}}\\n' "
+        '"$p" "$(cat $e/name)" "$(cat $e/life_time)" "$(cat $e/pre_eol_info)"; exit 0;; esac; '
         "for d in /dev/sda /dev/nvme0; do "
         '[ -e "$d" ] && { /usr/bin/smartctl -a --json "$d" 2>/dev/null; '
         "exit $(($? & 7)); }; "
