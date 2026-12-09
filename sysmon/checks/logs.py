@@ -133,9 +133,14 @@ def get_chromium_log(
 
 def get_smartctl_full(system: System) -> Optional[str]:
     """Fetch full smartctl output as JSON from the system via SSH."""
+    # Only query a device that exists: with --json, smartctl also prints an
+    # error document to stdout for a missing /dev/sda, so an "a || b" chain
+    # stored two concatenated JSON documents on NVMe systems (invalid JSON).
     output = _run_ssh(
         system,
-        "/usr/bin/smartctl -a --json /dev/sda 2>/dev/null || /usr/bin/smartctl -a --json /dev/nvme0 2>/dev/null",
+        "for d in /dev/sda /dev/nvme0; do "
+        '[ -e "$d" ] && exec /usr/bin/smartctl -a --json "$d" 2>/dev/null; '
+        "done",
     )
     if output is None:
         return None
