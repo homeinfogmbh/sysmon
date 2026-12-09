@@ -40,3 +40,15 @@ As a response, a JPEG image is returned.
 As a response, an object of type
 `https://jsonschema.homeinfo.de/sysmon/check-results-list.schema.json`
 is returned
+
+## Get the central server checks (AlertScript)
+`GET` `/serverchecks`
+
+### Response
+`application/json`
+
+The latest result per check of AlertScript's service monitoring
+(`http://135.181.45.249/api.php`), as a list of objects
+`{"type": str, "ok": bool, "date": "YYYY-MM-DD HH:MM:SS", "failing_since": str|null}`.
+AlertScript lets the sysmon servers' IPs in without login.
+If AlertScript cannot be reached, `502` with a JSON message is returned.

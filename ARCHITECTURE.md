@@ -1,5 +1,5 @@
 # sysmon
-Stand: 2026-12-05, geprüft gegen Commit c6479bf
+Stand: 2026-12-09, geprüft gegen Commit 45dd917 (plus Route `/serverchecks`, siehe CHANGELOG.md)
 
 ## Zweck
 Systems-Monitoring der Digital-Signage-Systeme. Ein Dienst sammelt periodisch
@@ -89,7 +89,7 @@ und ohne Wert und ist jetzt online, wird es einmal nachgemessen.
   aufgebaut (52 GB → 0,5 GB); die IDs springen dort um 5000.
 - **HTTP-Endpoints** (Auth via `his`: alle Routen `@authenticated` + `@authorized("sysmon")`, Admin-Routen zusätzlich `@root`; `@APPLICATION.route` muss oberster Decorator sein), u. a.:
   `GET /checks` (alle Check-Ergebnisse), `GET /check/<system>` (Live-Check),
-  `GET /screenshot/<system>` (JPEG), sowie Warningmail-/Customer-/
+  `GET /screenshot/<system>` (JPEG), `GET /serverchecks` (letzte Ergebnisse der AlertScript-Serverchecks, Proxy auf `http://135.181.45.249/api.php`, für das Servicetool-Dashboard), sowie Warningmail-/Customer-/
   Notification-Email-Endpoints. Details in `doc/apidoc.md`.
 - **systemd-Units + Timer** (installiert nach `/usr/lib/systemd/system`):
   `sysmon`, `sysmon-cleanup`, `sysmon-generate-blacklist`,

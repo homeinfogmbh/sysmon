@@ -8,6 +8,7 @@ from mdb import Customer, Company
 
 from requests.exceptions import Timeout
 from requests import post
+from requests import RequestException, get as http_get
 from wsgilib import Binary, JSON, JSONMessage, get_int, get_bool
 from json import dumps
 from flask import request
@@ -41,6 +42,7 @@ __all__ = ["APPLICATION"]
 
 APPLICATION = Application("sysmon")
 SERVICE_UNITS = {"hipster": "hipster.service", "sysmon": "sysmon.service"}
+ALERTSCRIPT_API = "http://135.181.45.249/api.php?hours=1"
 
 
 @APPLICATION.route(
@@ -193,6 +195,25 @@ def service_status(service: str) -> Union[JSON, JSONMessage]:
         return JSONMessage("Invalid service.", service=service, status=400)
 
     return JSON(unit_status(unit))
+
+
+@APPLICATION.route("/serverchecks", methods=["GET"], strict_slashes=False)
+@authenticated
+@authorized("sysmon")
+def serverchecks() -> Union[JSON, JSONMessage]:
+    """Return the latest result per check of AlertScript's central service checks.
+
+    AlertScript's api.php lets this server's IPs in without login (nginx allowlist).
+    """
+
+    try:
+        response = http_get(ALERTSCRIPT_API, timeout=5)
+        response.raise_for_status()
+        latest = response.json()["latest"]
+    except (RequestException, ValueError, KeyError):
+        return JSONMessage("AlertScript is not reachable.", status=502)
+
+    return JSON(latest)
 
 
 @APPLICATION.route(
