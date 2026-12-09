@@ -136,11 +136,16 @@ def get_smartctl_full(system: System) -> Optional[str]:
     # Only query a device that exists: with --json, smartctl also prints an
     # error document to stdout for a missing /dev/sda, so an "a || b" chain
     # stored two concatenated JSON documents on NVMe systems (invalid JSON).
+    # smartctl's exit status is a bit mask: only bits 0-2 mean it could not
+    # read the device. Bits 3-7 report disk problems (failing, attributes past
+    # threshold, error/self-test log entries) with complete output, so they
+    # must not make _run_ssh() drop it - those are the disks that matter most.
     output = _run_ssh(
         system,
         "for d in /dev/sda /dev/nvme0; do "
-        '[ -e "$d" ] && exec /usr/bin/smartctl -a --json "$d" 2>/dev/null; '
-        "done",
+        '[ -e "$d" ] && { /usr/bin/smartctl -a --json "$d" 2>/dev/null; '
+        "exit $(($? & 7)); }; "
+        "done; exit 1",
     )
     if output is None:
         return None

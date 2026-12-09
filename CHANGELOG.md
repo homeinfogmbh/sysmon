@@ -1,6 +1,7 @@
 # Changelog
 
 
+- 2026-12-09 — Claude: `get_smartctl_full()` behält die Ausgabe auch bei smartctl-Exitcodes mit Bit 3–7 (Platte meldet Fehler, Attribute über Schwelle, Fehler-/Selbsttest-Log); nur Bit 0–2 (Gerät nicht lesbar) gilt als Fehler. Vorher verwarf `check=True` genau die Daten defekter Platten (30 Systeme ohne SMART-Daten, 24 davon mit FAILED)
 - 2026-12-09 — Claude: `get_smartctl_full()` fragt nur ein vorhandenes Gerät ab (`/dev/sda`, sonst `/dev/nvme0`). Vorher schrieb smartctl mit `--json` auch für das fehlende `/dev/sda` ein Fehlerdokument nach stdout, auf NVMe-Systemen wurden so zwei JSON-Dokumente gespeichert (ungültig, „kein smartctl data“, `hd_uptime` leer) – 104 Systeme betroffen
 - 2026-12-09 — Claude: neue Route `GET /serverchecks` liefert die letzten Ergebnisse der AlertScript-Serverchecks (Proxy auf `http://135.181.45.249/api.php`, dort per IP-Allowlist ohne Login) für das Servicetool-Dashboard; 502, wenn AlertScript nicht erreichbar ist.
 - 2026-12-05 — Tobias Erlacher: `sysmon-cleanup.service` läuft mit `--rollup`, die Zusammenfassung alter Tage läuft also jede Nacht mit (erster Lauf von Hand am 2026-12-05 auf cthulhu: 914.678 Zeilen, Tabelle nach `OPTIMIZE TABLE` 531 → 291 MB)
